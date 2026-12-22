@@ -43,6 +43,7 @@ public class AuthService {
         User user = new User();
         user.setUsername(request.getUsername());
         user.setPassword(passwordEncoder.encode(request.getPassword()));
+        user.setRole("ROLE_STUDENT");
 
         User savedUser = userRepository.save(user);
 
@@ -71,7 +72,7 @@ public class AuthService {
             throw new InvalidCredentialsException("Invalid credentials");
         }
 
-        String token = jwtService.generateToken(user.getUsername());
+        String token = jwtService.generateToken(user.getUsername() , user.getRole());
 
         return new AuthResponse(
                 user.getId(),

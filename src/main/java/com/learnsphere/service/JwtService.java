@@ -19,7 +19,7 @@ public class JwtService {
         this.jwtEncoder = jwtEncoder;
     }
 
-    public String generateToken(String username) {
+    public String generateToken(String username , String role) {
 
         Instant now = Instant.now();
         Instant expiresAt = now.plus(1, ChronoUnit.HOURS);
@@ -29,6 +29,7 @@ public class JwtService {
                 .issuedAt(now)
                 .expiresAt(expiresAt)
                 .subject(username)
+                .claim("role",role)
                 .build();
 
         JwsHeader header = JwsHeader.with(MacAlgorithm.HS256)
