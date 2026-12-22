@@ -1,3 +1,4 @@
+
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import api from "../api/api";
@@ -5,23 +6,48 @@ import api from "../api/api";
 function Login() {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
+  const [loading, setLoading] = useState(false);
 
   const navigate = useNavigate();
 
-  const login = async () => {
+  const login = async (e) => {
+    e.preventDefault();
+
+    if (!username.trim() || !password) {
+      alert("Please enter username and password");
+      return;
+    }
+
     try {
+      setLoading(true);
+
       const res = await api.post("/api/auth/login", {
-        username,
+        username: username.trim(),
         password
       });
 
-      localStorage.setItem("user", JSON.stringify(res.data));
+      // Store JWT access token
+      localStorage.setItem("accessToken", res.data.accessToken);
 
-      alert("Login successful ✅");
+      // Store safe user information
+      const user = {
+        id: res.data.id,
+        username: res.data.username
+      };
+
+      localStorage.setItem("user", JSON.stringify(user));
+
+      alert("Login successful!");
       navigate("/");
 
     } catch (error) {
-      alert("Login failed ❌");
+      if (error.response?.status === 401) {
+        alert("Invalid username or password");
+      } else {
+        alert("Login failed. Please try again.");
+      }
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -29,22 +55,30 @@ function Login() {
     <div style={{ padding: "20px" }}>
       <h2>Login</h2>
 
-      <input
-        placeholder="Username"
-        onChange={(e) => setUsername(e.target.value)}
-      />
-      <br /><br />
+      <form onSubmit={login}>
+        <input
+          type="text"
+          placeholder="Username"
+          value={username}
+          onChange={(e) => setUsername(e.target.value)}
+        />
 
-      <input
-        type="password"
-        placeholder="Password"
-        onChange={(e) => setPassword(e.target.value)}
-      />
-      <br /><br />
+        <br /><br />
 
-      <button onClick={login}>Login</button>
+        <input
+          type="password"
+          placeholder="Password"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+        />
 
-      {/* ✅ REGISTER LINK */}
+        <br /><br />
+
+        <button type="submit" disabled={loading}>
+          {loading ? "Logging in..." : "Login"}
+        </button>
+      </form>
+
       <p style={{ marginTop: "15px" }}>
         Don't have an account?{" "}
         <span

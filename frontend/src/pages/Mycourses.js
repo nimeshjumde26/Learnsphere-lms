@@ -1,58 +1,92 @@
+
 import React, { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import api from "../api/api";
 
 function MyCourses() {
   const [enrollments, setEnrollments] = useState([]);
+  const [loading, setLoading] = useState(true);
 
-  // ✅ Get logged user
   const user = JSON.parse(localStorage.getItem("user"));
   const userId = user?.id;
 
-  // ✅ Load enrollments
+  const navigate = useNavigate();
+
+  // Load enrollments
   useEffect(() => {
     if (!userId) {
       alert("Please login first ❗");
-      window.location.href = "/login";
+      navigate("/login");
       return;
     }
 
-    fetch(`http://localhost:8080/api/enrollments/user/${userId}`)
-      .then((res) => res.json())
-      .then((data) => setEnrollments(data))
-      .catch((err) => console.error(err));
-  }, [userId]);
+    const loadEnrollments = async () => {
+      try {
+        const res = await api.get("/api/enrollments/me");
 
-  // ✅ Remove duplicate courses
+        setEnrollments(res.data);
+      } catch (err) {
+        console.error(err);
+
+        if (err.response?.status === 401) {
+          alert("Session expired or unauthorized. Please login again.");
+          navigate("/login");
+        }
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    loadEnrollments();
+  }, [userId, navigate]);
+
+  // Remove duplicate courses
   const uniqueCourses = [
-    ...new Map(enrollments.map((e) => [e.course.id, e])).values(),
+    ...new Map(
+      enrollments.map((e) => [e.course.id, e])
+    ).values(),
   ];
 
-  // ✅ Mark course as completed
-  const markComplete = (enrollmentId) => {
-    fetch(`http://localhost:8080/api/enrollments/complete/${enrollmentId}`, {
-      method: "POST",
-    })
-      .then((res) => res.json())
-      .then(() => {
-        alert("Course completed ✅");
+  // Mark course as completed
+  const markComplete = async (enrollmentId) => {
+    try {
+      await api.post(
+        `/api/enrollments/complete/${enrollmentId}`
+      );
 
-        // Update UI instantly
-        setEnrollments((prev) =>
-          prev.map((e) =>
-            e.id === enrollmentId ? { ...e, completed: true } : e
-          )
-        );
-      })
-      .catch((err) => console.error(err));
+      alert("Course completed ✅");
+
+      setEnrollments((prev) =>
+        prev.map((e) =>
+          e.id === enrollmentId
+            ? { ...e, completed: true }
+            : e
+        )
+      );
+    } catch (err) {
+      console.error(err);
+
+      if (err.response?.status === 401) {
+        alert("Session expired or unauthorized. Please login again.");
+        navigate("/login");
+      } else if (err.response?.status === 403) {
+        alert("You are not authorized to modify this enrollment.");
+      } else {
+        alert("Unable to mark course as completed.");
+      }
+    }
   };
+
+  if (loading) {
+    return <p>Loading your courses...</p>;
+  }
 
   return (
     <div style={{ padding: "20px" }}>
       <h2>My Courses</h2>
 
-      {/* ✅ COUNT */}
       <h3>Total Courses: {uniqueCourses.length}</h3>
 
-      {/* ✅ DISPLAY COURSES */}
       {uniqueCourses.length === 0 ? (
         <p>No courses enrolled</p>
       ) : (
@@ -74,7 +108,6 @@ function MyCourses() {
               {e.completed ? "Completed ✅" : "Pending ⏳"}
             </p>
 
-            {/* ✅ Button only if not completed */}
             {!e.completed && (
               <button onClick={() => markComplete(e.id)}>
                 Mark Complete

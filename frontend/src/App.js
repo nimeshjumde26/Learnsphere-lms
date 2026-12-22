@@ -1,49 +1,69 @@
+
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import api from "./api/api";
 
 function App() {
   const [courses, setCourses] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
 
-  // ✅ Get user properly from localStorage
   const user = JSON.parse(localStorage.getItem("user"));
   const userId = user?.id;
 
   const navigate = useNavigate();
 
-  // ✅ Fetch courses
+  // Fetch courses
   useEffect(() => {
-    fetch("http://localhost:8080/api/courses")
-      .then((res) => res.json())
-      .then((data) => setCourses(data))
-      .catch((err) => console.error(err));
+    const fetchCourses = async () => {
+      try {
+        const res = await api.get("/api/courses");
+        setCourses(res.data);
+      } catch (err) {
+        console.error(err);
+        setError("Unable to load courses. Please try again.");
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchCourses();
   }, []);
 
-  // ✅ Enroll function
-  const enroll = (courseId) => {
+  // Enroll function
+  const enroll = async (courseId) => {
     if (!userId) {
       alert("Please login first ❗");
-      navigate("/login"); // ✅ no page reload
+      navigate("/login");
       return;
     }
 
-    fetch(`http://localhost:8080/api/enrollments/${userId}/${courseId}`, {
-      method: "POST",
-    })
-      .then((res) => res.json())
-      .then(() => alert("Enrolled Successfully ✅"))
-      .catch((err) => console.error(err));
+    try {
+      await api.post(`/api/enrollments/${courseId}`);
+      alert("Enrolled Successfully ✅");
+    } catch (err) {
+      console.error(err);
+
+      if (err.response?.status === 401) {
+        alert("Session expired or unauthorized. Please login again.");
+        navigate("/login");
+      } else {
+        alert("Enrollment failed ❌");
+      }
+    }
   };
 
-  // ✅ Logout function
+  // Logout function
   const logout = () => {
-    localStorage.removeItem("user"); // ✅ correct key
+    localStorage.removeItem("user");
+    localStorage.removeItem("accessToken");
+
     alert("Logged out ✅");
-    navigate("/login"); // ✅ React navigation
+    navigate("/login");
   };
 
   return (
     <div style={{ padding: "20px" }}>
-      {/* ✅ Navigation Bar */}
       <div style={{ marginBottom: "20px" }}>
         <a href="/">Home</a> |{" "}
         <a href="/login">Login</a> |{" "}
@@ -59,9 +79,12 @@ function App() {
 
       <h1>Course List</h1>
 
-      {/* ✅ Course Display */}
-      {courses.length === 0 ? (
-        <p>Loading...</p>
+      {loading ? (
+        <p>Loading courses...</p>
+      ) : error ? (
+        <p>{error}</p>
+      ) : courses.length === 0 ? (
+        <p>No courses available yet. Add your first course!</p>
       ) : (
         courses.map((course) => (
           <div

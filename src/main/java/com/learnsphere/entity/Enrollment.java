@@ -1,10 +1,10 @@
-package com.mastercardDemo.studentEnrollment.Entity;
+package com.learnsphere.entity;
 import jakarta.persistence.*;
 import lombok.Data;
 
 @Entity
 @Data
-public class    Enrollment {
+public class  Enrollment {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

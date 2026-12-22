@@ -1,5 +1,7 @@
-package com.mastercardDemo.studentEnrollment.Entity;
 
+package com.learnsphere.entity;
+
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import lombok.Data;
 
@@ -13,5 +15,7 @@ public class User {
     private Long id;
 
     private String username;
+
+    @JsonIgnore
     private String password;
 }

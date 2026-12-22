@@ -1,6 +1,6 @@
-package com.mastercardDemo.studentEnrollment.Repository;
+package com.learnsphere.repository;
 
-import com.mastercardDemo.studentEnrollment.Entity.Enrollment;
+import com.learnsphere.entity.Enrollment;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
