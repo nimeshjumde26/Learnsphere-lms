@@ -241,5 +241,4 @@ Java Backend Engineer | Spring Boot | REST APIs | Microservices | React
 
 **LearnSphere — Building the Future of Digital Learning.**
 
-⭐ If you find this project interesting, consider giving the repository a star!
 
