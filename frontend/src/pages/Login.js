@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import api from "../api/api";
+import { useAuth } from "../context/AuthContext";
 
 function Login() {
   const [username, setUsername] = useState("");
@@ -9,6 +10,9 @@ function Login() {
   const [loading, setLoading] = useState(false);
 
   const navigate = useNavigate();
+
+  // Access authentication context
+  const { login: setAuthenticatedUser } = useAuth();
 
   const login = async (e) => {
     e.preventDefault();
@@ -26,8 +30,17 @@ function Login() {
         password
       });
 
-      // Store JWT access token
-      localStorage.setItem("accessToken", res.data.accessToken);
+      // Store access token
+      localStorage.setItem(
+        "accessToken",
+        res.data.accessToken
+      );
+
+      // Store refresh token
+      localStorage.setItem(
+        "refreshToken",
+        res.data.refreshToken
+      );
 
       // Store safe user information
       const user = {
@@ -35,10 +48,12 @@ function Login() {
         username: res.data.username
       };
 
-      localStorage.setItem("user", JSON.stringify(user));
+      // Update React authentication state
+      setAuthenticatedUser(user);
 
       alert("Login successful!");
-      navigate("/");
+
+      navigate("/", { replace: true });
 
     } catch (error) {
       if (error.response?.status === 401) {

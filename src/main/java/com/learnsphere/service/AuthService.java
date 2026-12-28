@@ -1,4 +1,3 @@
-
 package com.learnsphere.service;
 
 import com.learnsphere.dto.AuthResponse;
@@ -8,7 +7,6 @@ import com.learnsphere.dto.RefreshRequest;
 import com.learnsphere.entity.User;
 import com.learnsphere.exception.InvalidCredentialsException;
 import com.learnsphere.repository.UserRepository;
-
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;

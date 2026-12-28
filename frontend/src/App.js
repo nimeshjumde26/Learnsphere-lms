@@ -2,18 +2,19 @@
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import api from "./api/api";
+import { useAuth } from "./context/AuthContext";
 
 function App() {
   const [courses, setCourses] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-  const user = JSON.parse(localStorage.getItem("user"));
+  const { user } = useAuth();
   const userId = user?.id;
 
   const navigate = useNavigate();
 
-  // Fetch courses
+  // Fetch available courses
   useEffect(() => {
     const fetchCourses = async () => {
       try {
@@ -30,53 +31,31 @@ function App() {
     fetchCourses();
   }, []);
 
-  // Enroll function
+  // Enroll in a course
   const enroll = async (courseId) => {
     if (!userId) {
-      alert("Please login first ❗");
+      alert("Please login first!");
       navigate("/login");
       return;
     }
 
     try {
       await api.post(`/api/enrollments/${courseId}`);
-      alert("Enrolled Successfully ✅");
+      alert("Enrolled Successfully!");
     } catch (err) {
       console.error(err);
 
       if (err.response?.status === 401) {
-        alert("Session expired or unauthorized. Please login again.");
+        alert("Session expired. Please login again.");
         navigate("/login");
       } else {
-        alert("Enrollment failed ❌");
+        alert("Enrollment failed!");
       }
     }
   };
 
-  // Logout function
-  const logout = () => {
-    localStorage.removeItem("user");
-    localStorage.removeItem("accessToken");
-
-    alert("Logged out ✅");
-    navigate("/login");
-  };
-
   return (
     <div style={{ padding: "20px" }}>
-      <div style={{ marginBottom: "20px" }}>
-        <a href="/">Home</a> |{" "}
-        <a href="/login">Login</a> |{" "}
-        <a href="/register">Register</a> |{" "}
-        <a href="/my-courses">My Courses</a> |{" "}
-        <a href="/add-course">Add Course</a> |{" "}
-        {userId && (
-          <button onClick={logout} style={{ marginLeft: "10px" }}>
-            Logout
-          </button>
-        )}
-      </div>
-
       <h1>Course List</h1>
 
       {loading ? (
@@ -92,8 +71,8 @@ function App() {
             style={{
               border: "1px solid #ccc",
               margin: "10px",
-              padding: "10px",
-              borderRadius: "5px",
+              padding: "15px",
+              borderRadius: "8px",
             }}
           >
             <h3>{course.name}</h3>

@@ -1,3 +1,4 @@
+
 package com.learnsphere.config;
 
 import org.springframework.context.annotation.Bean;
@@ -25,6 +26,7 @@ public class SecurityConfig {
         http
                 .cors(Customizer.withDefaults())
                 .csrf(csrf -> csrf.disable())
+
                 .sessionManagement(session ->
                         session.sessionCreationPolicy(
                                 SessionCreationPolicy.STATELESS
@@ -32,25 +34,38 @@ public class SecurityConfig {
                 )
 
                 .authorizeHttpRequests(auth -> auth
+
+                        // Authentication endpoints
                         .requestMatchers("/api/auth/**").permitAll()
 
-                        // Anyone can view courses
-                        .requestMatchers(HttpMethod.GET, "/api/courses").permitAll()
+                        // Public course catalogue
+                        .requestMatchers(HttpMethod.GET, "/api/courses")
+                        .permitAll()
 
                         // Only instructors and admins can create courses
                         .requestMatchers(HttpMethod.POST, "/api/courses")
                         .hasAnyRole("INSTRUCTOR", "ADMIN")
 
-                        // Only students and admins can enroll
+                        // Students and admins can enroll
                         .requestMatchers(HttpMethod.POST, "/api/enrollments/*")
                         .hasAnyRole("STUDENT", "ADMIN")
 
+                        // Students and admins can complete enrollments
+                        .requestMatchers(
+                                HttpMethod.POST,
+                                "/api/enrollments/complete/*"
+                        )
+                        .hasAnyRole("STUDENT", "ADMIN")
+
+                        // All other endpoints require authentication
                         .anyRequest().authenticated()
                 )
 
                 .oauth2ResourceServer(oauth2 ->
                         oauth2.jwt(jwt ->
-                                jwt.jwtAuthenticationConverter(jwtAuthenticationConverter())
+                                jwt.jwtAuthenticationConverter(
+                                        jwtAuthenticationConverter()
+                                )
                         )
                 );
 
@@ -60,18 +75,29 @@ public class SecurityConfig {
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
 
-        CorsConfiguration configuration = new CorsConfiguration();
+        CorsConfiguration configuration =
+                new CorsConfiguration();
 
         configuration.setAllowedOrigins(
                 List.of("http://localhost:3000")
         );
 
         configuration.setAllowedMethods(
-                List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS")
+                List.of(
+                        "GET",
+                        "POST",
+                        "PUT",
+                        "PATCH",
+                        "DELETE",
+                        "OPTIONS"
+                )
         );
 
         configuration.setAllowedHeaders(
-                List.of("Authorization", "Content-Type")
+                List.of(
+                        "Authorization",
+                        "Content-Type"
+                )
         );
 
         configuration.setAllowCredentials(false);
@@ -79,7 +105,10 @@ public class SecurityConfig {
         UrlBasedCorsConfigurationSource source =
                 new UrlBasedCorsConfigurationSource();
 
-        source.registerCorsConfiguration("/**", configuration);
+        source.registerCorsConfiguration(
+                "/**",
+                configuration
+        );
 
         return source;
     }
@@ -92,13 +121,15 @@ public class SecurityConfig {
 
         authoritiesConverter.setAuthoritiesClaimName("role");
 
-        // Our role already contains the ROLE_ prefix.
+        // JWT already contains ROLE_STUDENT, ROLE_INSTRUCTOR, etc.
         authoritiesConverter.setAuthorityPrefix("");
 
         JwtAuthenticationConverter converter =
                 new JwtAuthenticationConverter();
 
-        converter.setJwtGrantedAuthoritiesConverter(authoritiesConverter);
+        converter.setJwtGrantedAuthoritiesConverter(
+                authoritiesConverter
+        );
 
         return converter;
     }
