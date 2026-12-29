@@ -6,6 +6,8 @@ import com.learnsphere.dto.RegisterRequest;
 import com.learnsphere.service.AuthService;
 import org.springframework.web.bind.annotation.*;
 import com.learnsphere.dto.RefreshRequest;
+import com.learnsphere.dto.InstructorRegisterRequest;
+import com.learnsphere.dto.InstructorApplicationResponse;
 
 @RestController
 @RequestMapping("/api/auth")
@@ -37,5 +39,12 @@ public class AuthController {
     public String logout(@RequestBody RefreshRequest request) {
         authService.logout(request);
         return "Logout successful";
+    }
+
+    @PostMapping("/instructor/register")
+    public InstructorApplicationResponse registerInstructor(
+            @RequestBody InstructorRegisterRequest request) {
+
+        return authService.registerInstructor(request);
     }
 }

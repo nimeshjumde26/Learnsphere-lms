@@ -1,3 +1,4 @@
+
 package com.learnsphere.repository;
 
 import com.learnsphere.entity.Enrollment;
@@ -8,5 +9,8 @@ import java.util.List;
 
 @Repository
 public interface EnrollmentRepository extends JpaRepository<Enrollment, Long> {
+
     List<Enrollment> findByUserId(Long userId);
+
+    List<Enrollment> findByCourseId(Long courseId);
 }

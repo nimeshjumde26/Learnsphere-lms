@@ -1,41 +1,106 @@
 package com.learnsphere.controller;
 
+import com.learnsphere.dto.CourseRequest;
+import com.learnsphere.dto.CourseStudentResponse;
 import com.learnsphere.entity.Course;
 import com.learnsphere.entity.Enrollment;
-import com.learnsphere.repository.CourseRepository;
+import com.learnsphere.service.CourseService;
 import com.learnsphere.service.EnrollmentService;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
+
 import java.util.List;
 
 @RestController
 @RequestMapping("/api")
-@CrossOrigin("*")
 public class CourseController {
 
-    @Autowired
-    private CourseRepository courseRepo;
+    private final CourseService courseService;
+    private final EnrollmentService enrollmentService;
 
-    @Autowired
-    private EnrollmentService enrollmentService;
+    public CourseController(
+            CourseService courseService,
+            EnrollmentService enrollmentService) {
+        this.courseService = courseService;
+        this.enrollmentService = enrollmentService;
+    }
 
+    // Public course catalogue
     @GetMapping("/courses")
     public List<Course> getCourses() {
-        return courseRepo.findAll();
+        return courseService.getAllCourses();
     }
 
+    // Instructor creates own course
     @PostMapping("/courses")
-    public Course addCourse(@RequestBody Course course) {
-        return courseRepo.save(course);
+    public Course addCourse(
+            @RequestBody CourseRequest request,
+            Authentication authentication) {
+
+        return courseService.createCourse(
+                request,
+                authentication.getName()
+        );
     }
 
+    // Instructor views own courses
+    @GetMapping("/instructor/courses")
+    public List<Course> getMyTeachingCourses(
+            Authentication authentication) {
+
+        return courseService.getInstructorCourses(
+                authentication.getName()
+        );
+    }
+
+    // Instructor views students enrolled in own course
+    @GetMapping("/instructor/courses/{courseId}/students")
+    public List<CourseStudentResponse> getCourseStudents(
+            @PathVariable Long courseId,
+            Authentication authentication) {
+
+        return enrollmentService.getCourseStudents(
+                courseId,
+                authentication.getName()
+        );
+    }
+
+    // Instructor updates own course
+    @PutMapping("/instructor/courses/{courseId}")
+    public Course updateCourse(
+            @PathVariable Long courseId,
+            @RequestBody CourseRequest request,
+            Authentication authentication) {
+
+        return courseService.updateCourse(
+                courseId,
+                request,
+                authentication.getName()
+        );
+    }
+
+    // Instructor deletes own course
+    @DeleteMapping("/instructor/courses/{courseId}")
+    public String deleteCourse(
+            @PathVariable Long courseId,
+            Authentication authentication) {
+
+        courseService.deleteCourse(
+                courseId,
+                authentication.getName()
+        );
+
+        return "Course deleted successfully";
+    }
+
+    // Student learning endpoints
     @GetMapping("/enrollments/me")
     public List<Enrollment> getMyEnrollments(
             Authentication authentication) {
 
         return enrollmentService.getUserEnrollments(
-                authentication.getName());
+                authentication.getName()
+        );
     }
 
     @PostMapping("/enrollments/{courseId}")
@@ -44,7 +109,8 @@ public class CourseController {
             Authentication authentication) {
 
         return enrollmentService.enroll(
-                authentication.getName(), courseId);
+                authentication.getName(), courseId
+        );
     }
 
     @PostMapping("/enrollments/complete/{enrollmentId}")
@@ -53,6 +119,7 @@ public class CourseController {
             Authentication authentication) {
 
         return enrollmentService.markCompleted(
-                enrollmentId, authentication.getName());
+                enrollmentId, authentication.getName()
+        );
     }
 }

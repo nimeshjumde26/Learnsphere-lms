@@ -1,6 +1,9 @@
+
 package com.learnsphere.service;
 
 import com.learnsphere.dto.AuthResponse;
+import com.learnsphere.dto.InstructorApplicationResponse;
+import com.learnsphere.dto.InstructorRegisterRequest;
 import com.learnsphere.dto.LoginRequest;
 import com.learnsphere.dto.RegisterRequest;
 import com.learnsphere.dto.RefreshRequest;
@@ -18,18 +21,24 @@ public class AuthService {
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
     private final RefreshTokenService refreshTokenService;
+    private final InstructorApplicationService instructorApplicationService;
 
-    public AuthService(UserRepository userRepository,
-                       PasswordEncoder passwordEncoder,
-                       JwtService jwtService,
-                       RefreshTokenService refreshTokenService) {
+    public AuthService(
+            UserRepository userRepository,
+            PasswordEncoder passwordEncoder,
+            JwtService jwtService,
+            RefreshTokenService refreshTokenService,
+            InstructorApplicationService instructorApplicationService) {
 
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
         this.refreshTokenService = refreshTokenService;
+        this.instructorApplicationService = instructorApplicationService;
     }
 
+    // Student registration
+    @Transactional
     public AuthResponse register(RegisterRequest request) {
 
         if (request.getUsername() == null ||
@@ -41,12 +50,14 @@ public class AuthService {
                     "Username and password are required");
         }
 
-        if (userRepository.findByUsername(request.getUsername()).isPresent()) {
+        String username = request.getUsername().trim();
+
+        if (userRepository.findByUsername(username).isPresent()) {
             throw new IllegalArgumentException("Username already exists");
         }
 
         User user = new User();
-        user.setUsername(request.getUsername());
+        user.setUsername(username);
         user.setPassword(passwordEncoder.encode(request.getPassword()));
         user.setRole("ROLE_STUDENT");
 
@@ -59,6 +70,41 @@ public class AuthService {
         );
     }
 
+    // Separate instructor registration
+    @Transactional
+    public InstructorApplicationResponse registerInstructor(
+            InstructorRegisterRequest request) {
+
+        if (request.getUsername() == null ||
+                request.getUsername().isBlank() ||
+                request.getPassword() == null ||
+                request.getPassword().isBlank()) {
+
+            throw new IllegalArgumentException(
+                    "Username and password are required");
+        }
+
+        String username = request.getUsername().trim();
+
+        if (userRepository.findByUsername(username).isPresent()) {
+            throw new IllegalArgumentException("Username already exists");
+        }
+
+        User user = new User();
+        user.setUsername(username);
+        user.setPassword(passwordEncoder.encode(request.getPassword()));
+        user.setRole("ROLE_PENDING_INSTRUCTOR");
+
+        User savedUser = userRepository.save(user);
+
+        // Creates the pending instructor application
+        return instructorApplicationService.registerApplication(
+                savedUser,
+                request
+        );
+    }
+
+    // Login
     public AuthResponse login(LoginRequest request) {
 
         if (request.getUsername() == null ||
@@ -69,7 +115,8 @@ public class AuthService {
             throw new InvalidCredentialsException("Invalid credentials");
         }
 
-        User user = userRepository.findByUsername(request.getUsername())
+        User user = userRepository.findByUsername(
+                        request.getUsername().trim())
                 .orElseThrow(() ->
                         new InvalidCredentialsException("Invalid credentials"));
 
@@ -95,6 +142,7 @@ public class AuthService {
         );
     }
 
+    // Refresh token
     @Transactional
     public AuthResponse refresh(RefreshRequest request) {
 
@@ -132,6 +180,7 @@ public class AuthService {
         );
     }
 
+    // Logout
     public void logout(RefreshRequest request) {
 
         refreshTokenService.revokeRefreshToken(

@@ -35,30 +35,37 @@ public class SecurityConfig {
 
                 .authorizeHttpRequests(auth -> auth
 
-                        // Authentication endpoints
-                        .requestMatchers("/api/auth/**").permitAll()
+                        // Authentication and registration
+                        .requestMatchers("/api/auth/**")
+                        .permitAll()
+
+                        // Admin-only APIs
+                        .requestMatchers("/api/admin/**")
+                        .hasRole("ADMIN")
+
+                        // Student instructor applications
+                        .requestMatchers("/api/instructor-applications/**")
+                        .hasRole("STUDENT")
+
+                        // Instructor teaching APIs
+                        .requestMatchers("/api/instructor/**")
+                        .hasAnyRole("INSTRUCTOR", "ADMIN")
 
                         // Public course catalogue
                         .requestMatchers(HttpMethod.GET, "/api/courses")
                         .permitAll()
 
-                        // Only instructors and admins can create courses
+                        // Course creation
                         .requestMatchers(HttpMethod.POST, "/api/courses")
                         .hasAnyRole("INSTRUCTOR", "ADMIN")
 
-                        // Students and admins can enroll
-                        .requestMatchers(HttpMethod.POST, "/api/enrollments/*")
+                        // Only students and admins can use enrollment APIs
+                        .requestMatchers("/api/enrollments/**")
                         .hasAnyRole("STUDENT", "ADMIN")
 
-                        // Students and admins can complete enrollments
-                        .requestMatchers(
-                                HttpMethod.POST,
-                                "/api/enrollments/complete/*"
-                        )
-                        .hasAnyRole("STUDENT", "ADMIN")
-
-                        // All other endpoints require authentication
-                        .anyRequest().authenticated()
+                        // Block pending and unknown roles from other APIs
+                        .anyRequest()
+                        .hasAnyRole("STUDENT", "INSTRUCTOR", "ADMIN")
                 )
 
                 .oauth2ResourceServer(oauth2 ->
@@ -84,20 +91,13 @@ public class SecurityConfig {
 
         configuration.setAllowedMethods(
                 List.of(
-                        "GET",
-                        "POST",
-                        "PUT",
-                        "PATCH",
-                        "DELETE",
-                        "OPTIONS"
+                        "GET", "POST", "PUT",
+                        "PATCH", "DELETE", "OPTIONS"
                 )
         );
 
         configuration.setAllowedHeaders(
-                List.of(
-                        "Authorization",
-                        "Content-Type"
-                )
+                List.of("Authorization", "Content-Type")
         );
 
         configuration.setAllowCredentials(false);
@@ -105,10 +105,7 @@ public class SecurityConfig {
         UrlBasedCorsConfigurationSource source =
                 new UrlBasedCorsConfigurationSource();
 
-        source.registerCorsConfiguration(
-                "/**",
-                configuration
-        );
+        source.registerCorsConfiguration("/**", configuration);
 
         return source;
     }
@@ -120,8 +117,6 @@ public class SecurityConfig {
                 new JwtGrantedAuthoritiesConverter();
 
         authoritiesConverter.setAuthoritiesClaimName("role");
-
-        // JWT already contains ROLE_STUDENT, ROLE_INSTRUCTOR, etc.
         authoritiesConverter.setAuthorityPrefix("");
 
         JwtAuthenticationConverter converter =
