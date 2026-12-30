@@ -10,9 +10,11 @@ import com.learnsphere.dto.RefreshRequest;
 import com.learnsphere.entity.User;
 import com.learnsphere.exception.InvalidCredentialsException;
 import com.learnsphere.repository.UserRepository;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 
 @Service
 public class AuthService {
@@ -97,7 +99,6 @@ public class AuthService {
 
         User savedUser = userRepository.save(user);
 
-        // Creates the pending instructor application
         return instructorApplicationService.registerApplication(
                 savedUser,
                 request
@@ -124,6 +125,16 @@ public class AuthService {
                 request.getPassword(), user.getPassword())) {
 
             throw new InvalidCredentialsException("Invalid credentials");
+        }
+
+        // Block pending instructors until admin approval
+        if ("ROLE_PENDING_INSTRUCTOR".equals(user.getRole())) {
+
+            throw new ResponseStatusException(
+                    HttpStatus.FORBIDDEN,
+                    "Your instructor application is pending admin approval. " +
+                            "Please try logging in again after your application is approved."
+            );
         }
 
         String accessToken = jwtService.generateToken(

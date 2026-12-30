@@ -11,7 +11,6 @@ function Login() {
 
   const navigate = useNavigate();
 
-  // Access authentication context
   const { login: setAuthenticatedUser } = useAuth();
 
   const login = async (e) => {
@@ -31,16 +30,10 @@ function Login() {
       });
 
       // Store access token
-      localStorage.setItem(
-        "accessToken",
-        res.data.accessToken
-      );
+      localStorage.setItem("accessToken", res.data.accessToken);
 
       // Store refresh token
-      localStorage.setItem(
-        "refreshToken",
-        res.data.refreshToken
-      );
+      localStorage.setItem("refreshToken", res.data.refreshToken);
 
       // Store safe user information
       const user = {
@@ -48,19 +41,40 @@ function Login() {
         username: res.data.username
       };
 
-      // Update React authentication state
-      setAuthenticatedUser(user);
+      // Update authentication state
+      const authenticatedUser = setAuthenticatedUser(user);
+
+      // Role-based dashboard navigation
+      const dashboardPaths = {
+        ROLE_STUDENT: "/student/dashboard",
+        ROLE_INSTRUCTOR: "/instructor/dashboard",
+        ROLE_ADMIN: "/admin/dashboard"
+      };
+
+      const dashboardPath =
+        dashboardPaths[authenticatedUser.role] || "/";
 
       alert("Login successful!");
 
-      navigate("/", { replace: true });
+      navigate(dashboardPath, { replace: true });
 
     } catch (error) {
-      if (error.response?.status === 401) {
+      const status = error.response?.status;
+
+      const serverMessage =
+        error.response?.data?.message ||
+        error.response?.data?.error ||
+        "";
+
+      if (status === 403 && serverMessage) {
+        alert(serverMessage);
+      } else if (status === 401) {
         alert("Invalid username or password");
       } else {
-        alert("Login failed. Please try again.");
+        console.error("Login error:", error);
+        alert(serverMessage || "Login failed. Please try again.");
       }
+
     } finally {
       setLoading(false);
     }
@@ -76,6 +90,7 @@ function Login() {
           placeholder="Username"
           value={username}
           onChange={(e) => setUsername(e.target.value)}
+          required
         />
 
         <br /><br />
@@ -85,6 +100,7 @@ function Login() {
           placeholder="Password"
           value={password}
           onChange={(e) => setPassword(e.target.value)}
+          required
         />
 
         <br /><br />
