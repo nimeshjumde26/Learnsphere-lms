@@ -9,7 +9,7 @@ function App() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-  const { user } = useAuth();
+  const { user, role } = useAuth();
   const userId = user?.id;
 
   const navigate = useNavigate();
@@ -78,9 +78,12 @@ function App() {
             <h3>{course.name}</h3>
             <p>{course.description}</p>
 
-            <button onClick={() => enroll(course.id)}>
-              Enroll
-            </button>
+            {/* Only students can enroll */}
+            {role === "ROLE_STUDENT" && (
+              <button onClick={() => enroll(course.id)}>
+                Enroll
+              </button>
+            )}
           </div>
         ))
       )}

@@ -8,43 +8,43 @@ import React, {
 
 const AuthContext = createContext(null);
 
+// Extract role from JWT access token
 const getRoleFromToken = () => {
+  const token = localStorage.getItem("accessToken");
+
+  if (!token) {
+    return null;
+  }
+
   try {
-    const token = localStorage.getItem("accessToken");
+    const payload = JSON.parse(
+      atob(token.split(".")[1])
+    );
 
-    if (!token) return null;
-
-    const payload = token.split(".")[1];
-
-    if (!payload) return null;
-
-    const base64 = payload
-      .replace(/-/g, "+")
-      .replace(/_/g, "/");
-
-    const decoded = JSON.parse(atob(base64));
-
-    return decoded.role || null;
+    return payload.role || null;
   } catch (error) {
-    console.error("Unable to read JWT role:", error);
+    console.error("Unable to decode JWT:", error);
     return null;
   }
 };
 
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(() => {
-    try {
-      const storedUser = JSON.parse(
-        localStorage.getItem("user")
-      );
+    const savedUser = localStorage.getItem("user");
 
-      if (!storedUser) return null;
+    if (!savedUser) {
+      return null;
+    }
+
+    try {
+      const parsedUser = JSON.parse(savedUser);
 
       return {
-        ...storedUser,
-        role: getRoleFromToken() || storedUser.role || null
+        ...parsedUser,
+        role: getRoleFromToken() || parsedUser.role || null
       };
-    } catch {
+    } catch (error) {
+      console.error("Unable to load user:", error);
       return null;
     }
   });
@@ -55,13 +55,16 @@ export const AuthProvider = ({ children }) => {
 
   const role = user?.role || null;
 
-  // Persist the enriched user object
+  // Keep user information synchronized with localStorage
   useEffect(() => {
     if (user) {
       localStorage.setItem("user", JSON.stringify(user));
+    } else {
+      localStorage.removeItem("user");
     }
   }, [user]);
 
+  // Login and update authenticated user
   const login = (userData) => {
     const updatedUser = {
       ...userData,
@@ -74,12 +77,16 @@ export const AuthProvider = ({ children }) => {
     );
 
     setUser(updatedUser);
+
+    return updatedUser;
   };
 
+  // Logout and clear authentication data
   const logout = () => {
     localStorage.removeItem("accessToken");
     localStorage.removeItem("refreshToken");
     localStorage.removeItem("user");
+
     setUser(null);
   };
 
@@ -98,14 +105,7 @@ export const AuthProvider = ({ children }) => {
   );
 };
 
+// Custom hook to access authentication context
 export const useAuth = () => {
-  const context = useContext(AuthContext);
-
-  if (!context) {
-    throw new Error(
-      "useAuth must be used inside AuthProvider"
-    );
-  }
-
-  return context;
+  return useContext(AuthContext);
 };
