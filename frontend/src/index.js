@@ -1,13 +1,17 @@
+
 import React from "react";
 import ReactDOM from "react-dom/client";
+
 import {
   BrowserRouter,
   Routes,
   Route,
-  Navigate,
-  Outlet
+  Navigate
 } from "react-router-dom";
 
+import "./index.css";
+
+// Pages
 import Login from "./pages/Login";
 import Register from "./pages/Register";
 import Courses from "./pages/Courses";
@@ -21,11 +25,12 @@ import AdminUsers from "./pages/AdminUsers";
 import AdminCourses from "./pages/AdminCourses";
 import AdminInstructorApplications from "./pages/AdminInstructorApplications";
 
+// Authentication and layout
 import { AuthProvider, useAuth } from "./context/AuthContext";
 import ProtectedRoute from "./components/ProtectedRoute";
 import AppLayout from "./components/AppLayout";
 
-// Redirect users according to their role
+// Role-based dashboard redirect
 function RoleBasedRedirect() {
   const { role } = useAuth();
 
@@ -48,142 +53,134 @@ const root = ReactDOM.createRoot(
 );
 
 root.render(
-  <AuthProvider>
-    <BrowserRouter>
-      <Routes>
+  <React.StrictMode>
+    <AuthProvider>
+      <BrowserRouter>
+        <Routes>
 
-        {/* Public routes */}
-        <Route path="/login" element={<Login />} />
-        <Route path="/register" element={<Register />} />
+          {/* Public authentication pages */}
+          <Route path="/login" element={<Login />} />
+          <Route path="/register" element={<Register />} />
 
-        {/* Authenticated routes */}
-        <Route
-          element={
-            <ProtectedRoute>
-              <AppLayout />
-            </ProtectedRoute>
-          }
-        >
+          {/* Shared layout: Navbar + page content */}
+          <Route element={<AppLayout />}>
 
-          <Route
-            path="/"
-            element={<RoleBasedRedirect />}
-          />
-
-          {/* Student Dashboard */}
-          <Route
-            path="/student/dashboard"
-            element={
-              <ProtectedRoute allowedRoles={["ROLE_STUDENT"]}>
-                <Dashboard />
-              </ProtectedRoute>
-            }
-          />
-
-          {/* Instructor Dashboard */}
-          <Route
-            path="/instructor/dashboard"
-            element={
-              <ProtectedRoute allowedRoles={["ROLE_INSTRUCTOR"]}>
-                <InstructorDashboard />
-              </ProtectedRoute>
-            }
-          />
-
-          {/* Instructor Teaching Courses */}
-          <Route
-            path="/instructor/courses"
-            element={
-              <ProtectedRoute allowedRoles={["ROLE_INSTRUCTOR"]}>
-                <InstructorCourses />
-              </ProtectedRoute>
-            }
-          />
-
-          {/* Admin Dashboard */}
-          <Route
-            path="/admin/dashboard"
-            element={
-              <ProtectedRoute allowedRoles={["ROLE_ADMIN"]}>
-                <AdminDashboard />
-              </ProtectedRoute>
-            }
-          />
-
-          {/* Admin Manage Users */}
-          <Route
-            path="/admin/users"
-            element={
-              <ProtectedRoute allowedRoles={["ROLE_ADMIN"]}>
-                <AdminUsers />
-              </ProtectedRoute>
-            }
-          />
-
-          {/* Admin Manage Courses */}
-          <Route
-            path="/admin/courses"
-            element={
-              <ProtectedRoute allowedRoles={["ROLE_ADMIN"]}>
-                <AdminCourses />
-              </ProtectedRoute>
-            }
-          />
-
-          {/* Admin Instructor Applications */}
-          <Route
-            path="/admin/instructor-applications"
-            element={
-              <ProtectedRoute allowedRoles={["ROLE_ADMIN"]}>
-                <AdminInstructorApplications />
-              </ProtectedRoute>
-            }
-          />
-
-          {/* Browse Courses */}
-          <Route
-            path="/courses"
-            element={<Courses />}
-          />
-
-          {/* Student Courses */}
-          <Route
-            path="/my-courses"
-            element={
-              <ProtectedRoute allowedRoles={["ROLE_STUDENT"]}>
-                <MyCourses />
-              </ProtectedRoute>
-            }
-          />
-
-          {/* Instructor and Admin routes */}
-          <Route
-            element={
-              <ProtectedRoute
-                allowedRoles={[
-                  "ROLE_INSTRUCTOR",
-                  "ROLE_ADMIN"
-                ]}
-              >
-                <Outlet />
-              </ProtectedRoute>
-            }
-          >
+            {/* Public course browsing */}
             <Route
-              path="/add-course"
-              element={<AddCourse />}
+              path="/courses"
+              element={<Courses />}
             />
+
+            {/* Protected application routes */}
+            <Route element={<ProtectedRoute />}>
+
+              {/* Default dashboard redirect */}
+              <Route
+                path="/"
+                element={<RoleBasedRedirect />}
+              />
+
+              {/* Student routes */}
+              <Route
+                path="/student/dashboard"
+                element={
+                  <ProtectedRoute allowedRoles={["ROLE_STUDENT"]}>
+                    <Dashboard />
+                  </ProtectedRoute>
+                }
+              />
+
+              <Route
+                path="/my-courses"
+                element={
+                  <ProtectedRoute allowedRoles={["ROLE_STUDENT"]}>
+                    <MyCourses />
+                  </ProtectedRoute>
+                }
+              />
+
+              {/* Instructor routes */}
+              <Route
+                path="/instructor/dashboard"
+                element={
+                  <ProtectedRoute allowedRoles={["ROLE_INSTRUCTOR"]}>
+                    <InstructorDashboard />
+                  </ProtectedRoute>
+                }
+              />
+
+              <Route
+                path="/instructor/courses"
+                element={
+                  <ProtectedRoute allowedRoles={["ROLE_INSTRUCTOR"]}>
+                    <InstructorCourses />
+                  </ProtectedRoute>
+                }
+              />
+
+              <Route
+                path="/add-course"
+                element={
+                  <ProtectedRoute
+                    allowedRoles={[
+                      "ROLE_INSTRUCTOR",
+                      "ROLE_ADMIN"
+                    ]}
+                  >
+                    <AddCourse />
+                  </ProtectedRoute>
+                }
+              />
+
+              {/* Admin routes */}
+              <Route
+                path="/admin/dashboard"
+                element={
+                  <ProtectedRoute allowedRoles={["ROLE_ADMIN"]}>
+                    <AdminDashboard />
+                  </ProtectedRoute>
+                }
+              />
+
+              <Route
+                path="/admin/users"
+                element={
+                  <ProtectedRoute allowedRoles={["ROLE_ADMIN"]}>
+                    <AdminUsers />
+                  </ProtectedRoute>
+                }
+              />
+
+              <Route
+                path="/admin/courses"
+                element={
+                  <ProtectedRoute allowedRoles={["ROLE_ADMIN"]}>
+                    <AdminCourses />
+                  </ProtectedRoute>
+                }
+              />
+
+              <Route
+                path="/admin/instructor-applications"
+                element={
+                  <ProtectedRoute allowedRoles={["ROLE_ADMIN"]}>
+                    <AdminInstructorApplications />
+                  </ProtectedRoute>
+                }
+              />
+
+            </Route>
+
           </Route>
 
-        </Route>
+          {/* Unknown routes */}
+          <Route
+            path="*"
+            element={<Navigate to="/" replace />}
+          />
 
-        {/* Unknown routes */}
-        <Route
-          path="*"
-          element={<Navigate to="/" replace />}
-        />
-
-      </Routes>
-    </BrowserRouter>
-  </AuthProvider>
+        </Routes>
+      </BrowserRouter>
+    </AuthProvider>
+  </React.StrictMode>
 );

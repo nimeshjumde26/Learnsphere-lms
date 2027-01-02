@@ -1,22 +1,33 @@
 
 import React from "react";
-import { Navigate } from "react-router-dom";
+import { Navigate, Outlet, useLocation } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 
 function ProtectedRoute({ children, allowedRoles }) {
-  const { isAuthenticated, role } = useAuth();
 
-  // User must be logged in
+  const { isAuthenticated, role } = useAuth();
+  const location = useLocation();
+
+  // Redirect unauthenticated users to login.
+  // Preserve the page they originally wanted to visit.
   if (!isAuthenticated) {
-    return <Navigate to="/login" replace />;
+    return (
+      <Navigate
+        to="/login"
+        state={{ from: location }}
+        replace
+      />
+    );
   }
 
-  // Check role when a route has role restrictions
+  // Prevent users with unauthorized roles from accessing pages.
   if (allowedRoles && !allowedRoles.includes(role)) {
     return <Navigate to="/" replace />;
   }
 
-  return children;
+  // Support both nested routes using Outlet
+  // and routes using children.
+  return children || <Outlet />;
 }
 
 export default ProtectedRoute;

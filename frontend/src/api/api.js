@@ -1,19 +1,22 @@
 
 import axios from "axios";
 
+const BASE_URL = "http://localhost:8080";
+
 const api = axios.create({
-  baseURL: "http://localhost:8080"
+  baseURL: BASE_URL
 });
 
-// Separate Axios instance to avoid interceptor recursion
+// Separate Axios instance prevents refresh requests
+// from triggering the same response interceptor.
 const refreshApi = axios.create({
-  baseURL: "http://localhost:8080"
+  baseURL: BASE_URL
 });
 
 let isRefreshing = false;
 let failedQueue = [];
 
-// Process requests waiting for token refresh
+// Process requests waiting for token refresh.
 const processQueue = (error, token = null) => {
   failedQueue.forEach((promise) => {
     if (error) {
@@ -26,7 +29,8 @@ const processQueue = (error, token = null) => {
   failedQueue = [];
 };
 
-// Attach access token to outgoing requests
+// Request interceptor:
+// Attach the latest access token to every API request.
 api.interceptors.request.use(
   (config) => {
     const token = localStorage.getItem("accessToken");
@@ -44,28 +48,38 @@ api.interceptors.request.use(
   (error) => Promise.reject(error)
 );
 
-// Handle expired access tokens
+// Response interceptor:
+// Handle expired access tokens automatically.
 api.interceptors.response.use(
   (response) => response,
 
   async (error) => {
     const originalRequest = error.config;
 
+    // Only refresh when:
+    // 1. Server returns 401.
+    // 2. Original request exists.
+    // 3. Request has not already been retried.
+    // 4. Request is not an authentication endpoint.
     if (
       error.response?.status === 401 &&
       originalRequest &&
       !originalRequest._retry &&
       !originalRequest.url?.includes("/api/auth/")
     ) {
+
       originalRequest._retry = true;
+
       originalRequest.headers = originalRequest.headers || {};
 
-      // Wait if another request is already refreshing the token
+      // If another request is already refreshing the token,
+      // wait for its result instead of starting another refresh.
       if (isRefreshing) {
         return new Promise((resolve, reject) => {
           failedQueue.push({ resolve, reject });
         }).then((token) => {
           originalRequest.headers.Authorization = `Bearer ${token}`;
+
           return api(originalRequest);
         });
       }
@@ -79,10 +93,12 @@ api.interceptors.response.use(
           throw new Error("Refresh token not found");
         }
 
-        // Request a new access token and refresh token
+        // Request a new access token.
         const response = await refreshApi.post(
           "/api/auth/refresh",
-          { refreshToken }
+          {
+            refreshToken
+          }
         );
 
         const {
@@ -90,28 +106,49 @@ api.interceptors.response.use(
           refreshToken: newRefreshToken
         } = response.data;
 
-        // Save rotated tokens
+        if (!accessToken || !newRefreshToken) {
+          throw new Error("Invalid token refresh response");
+        }
+
+        // Update localStorage first.
         localStorage.setItem("accessToken", accessToken);
         localStorage.setItem("refreshToken", newRefreshToken);
 
-        // Retry queued requests
+        // Update React authentication state without
+        // introducing a circular AuthContext import.
+        window.dispatchEvent(
+          new CustomEvent("auth:tokens-updated", {
+            detail: {
+              accessToken,
+              refreshToken: newRefreshToken
+            }
+          })
+        );
+
+        // Release all waiting requests.
         processQueue(null, accessToken);
 
-        // Retry original failed request
+        // Retry the original failed request.
         originalRequest.headers.Authorization = `Bearer ${accessToken}`;
 
         return api(originalRequest);
 
       } catch (refreshError) {
-        // Reject queued requests
+
+        // Reject all waiting requests.
         processQueue(refreshError, null);
 
-        // Clear authentication data
+        // Notify AuthContext that authentication has failed.
+        window.dispatchEvent(
+          new Event("auth:logout")
+        );
+
+        // Clear stored authentication data as a fallback.
         localStorage.removeItem("accessToken");
         localStorage.removeItem("refreshToken");
         localStorage.removeItem("user");
 
-        // Redirect to login
+        // Redirect to login.
         window.location.href = "/login";
 
         return Promise.reject(refreshError);
